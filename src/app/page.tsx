@@ -1,66 +1,95 @@
-import Image from "next/image";
+import { ContactSection } from "@/components/ContactSection";
+import { MarketplaceExperience } from "@/components/MarketplaceExperience";
+import { Navbar } from "@/components/Navbar";
 
 export default function Home() {
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-  
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            Sabe cositas el BRO, edit the page.tsx file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
-        </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={16}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
+    <div className="min-h-screen flex flex-col bg-slate-50 text-slate-900">
+      <Navbar />
+
+      <main className="flex-1">
+        <MarketplaceExperience />
+
+        {/* HOW IT WORKS */}
+        <section
+          id="como-funciona"
+          className="bg-white border-y border-slate-200 py-14 sm:py-18"
+        >
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div className="max-w-2xl mb-10">
+              <span className="text-xs font-bold uppercase tracking-wider text-sky-600">
+                Proceso Transparente
+              </span>
+              <h2 className="text-2xl sm:text-3xl font-extrabold text-slate-900 mt-1">
+                ¿Cómo funciona?
+              </h2>
+              <p className="text-slate-600 text-sm sm:text-base mt-2">
+                Sin pagos en línea ni comisiones ocultas. Todo el proceso se realiza de
+                forma directa y segura.
+              </p>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+              {[
+                {
+                  step: "01",
+                  title: "Explora el catálogo",
+                  desc: "Filtra por vehículo o lote, compara ubicaciones, precios y características.",
+                },
+                {
+                  step: "02",
+                  title: "Contáctanos directo",
+                  desc: "Escríbenos por WhatsApp o formulario con un clic desde el anuncio de tu interés.",
+                },
+                {
+                  step: "03",
+                  title: "Agenda una visita",
+                  desc: "Coordina una cita presencial o videollamada para revisar el estado y documentos.",
+                },
+                {
+                  step: "04",
+                  title: "Cierra trato seguro",
+                  desc: "Realiza traspaso vehicular o escritura pública directamente con total respaldo.",
+                },
+              ].map((item) => (
+                <div
+                  key={item.step}
+                  className="rounded-2xl border border-slate-200 bg-slate-50 p-6"
+                >
+                  <div className="text-xs font-extrabold text-sky-600 bg-sky-100 w-fit px-2.5 py-1 rounded-md">
+                    PASO {item.step}
+                  </div>
+                  <h3 className="text-lg font-bold text-slate-900 mt-4">{item.title}</h3>
+                  <p className="text-sm text-slate-600 mt-2 leading-relaxed">
+                    {item.desc}
+                  </p>
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        <ContactSection />
       </main>
+
+      <footer className="bg-white border-t border-slate-200 py-8">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-sm text-slate-500">
+          <div className="font-semibold text-slate-700">
+            TerraMotor — Catálogo Informativo de Vehículos y Lotes
+          </div>
+          <div className="flex gap-6">
+            <a href="#catalogo" className="hover:text-slate-900">
+              Catálogo
+            </a>
+            <a href="#como-funciona" className="hover:text-slate-900">
+              Cómo funciona
+            </a>
+            <a href="#contacto" className="hover:text-slate-900">
+              Contacto
+            </a>
+          </div>
+        </div>
+      </footer>
     </div>
   );
 }

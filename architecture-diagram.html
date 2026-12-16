@@ -1,0 +1,887 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Arquitectura Segura y Desglose Financiero — Web Lotes y Vehículos</title>
+  <style>
+    :root {
+      --bg: #0b1120;
+      --panel: #111827;
+      --panel-alt: #1e293b;
+      --border: #334155;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --green: #22c55e;
+      --amber: #f59e0b;
+      --red: #ef4444;
+      --purple: #a855f7;
+      --cyan: #06b6d4;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    header {
+      padding: 18px 28px;
+      border-bottom: 1px solid var(--border);
+      background: rgba(17, 24, 39, 0.92);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .title-group h1 {
+      font-size: 1.22rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    .title-group p {
+      font-size: 0.84rem;
+      color: var(--muted);
+      margin-top: 3px;
+    }
+
+    .controls {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+
+    .mode-btn {
+      background: var(--panel-alt);
+      color: var(--muted);
+      border: 1px solid var(--border);
+      padding: 8px 14px;
+      border-radius: 8px;
+      font-size: 0.84rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .mode-btn:hover {
+      color: var(--text);
+      border-color: var(--accent);
+    }
+
+    .mode-btn.active {
+      background: rgba(56, 189, 248, 0.15);
+      color: var(--accent);
+      border-color: var(--accent);
+    }
+
+    .mode-btn.sec-active {
+      background: rgba(34, 197, 94, 0.15);
+      color: var(--green);
+      border-color: var(--green);
+    }
+
+    .main-layout {
+      flex: 1;
+      display: grid;
+      grid-template-columns: 1fr 360px;
+      min-height: 0;
+    }
+
+    @media (max-width: 1080px) {
+      .main-layout {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .canvas-wrapper {
+      padding: 24px 28px;
+      overflow: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 16px;
+      font-size: 0.8rem;
+      color: var(--muted);
+      background: var(--panel);
+      border: 1px solid var(--border);
+      padding: 10px 16px;
+      border-radius: 10px;
+      width: fit-content;
+    }
+
+    .legend-item {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+    }
+
+    .diagram-stage {
+      position: relative;
+      min-width: 840px;
+      min-height: 540px;
+      background: radial-gradient(circle at 1px 1px, #1e293b 1px, transparent 0);
+      background-size: 24px 24px;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 28px;
+    }
+
+    svg.connections {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    .layers {
+      position: relative;
+      z-index: 2;
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 36px;
+      height: 100%;
+      align-items: center;
+    }
+
+    .layer-col {
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+      align-items: stretch;
+    }
+
+    .layer-title {
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--muted);
+      text-align: center;
+      margin-bottom: -6px;
+    }
+
+    .node {
+      background: var(--panel);
+      border: 1.5px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+      cursor: pointer;
+      transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease, opacity 0.2s ease;
+    }
+
+    .node:hover {
+      transform: translateY(-2px);
+      border-color: var(--accent);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+    }
+
+    .node.selected {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.2);
+    }
+
+    .node.dimmed {
+      opacity: 0.28;
+    }
+
+    .node-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 8px;
+      margin-bottom: 6px;
+    }
+
+    .node-title {
+      font-size: 0.9rem;
+      font-weight: 700;
+    }
+
+    .badge {
+      font-size: 0.67rem;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+
+    .badge.free { background: rgba(34, 197, 94, 0.15); color: var(--green); border: 1px solid rgba(34, 197, 94, 0.3); }
+    .badge.warn { background: rgba(245, 158, 11, 0.15); color: var(--amber); border: 1px solid rgba(245, 158, 11, 0.3); }
+
+    .node-sub {
+      font-size: 0.77rem;
+      color: var(--muted);
+      line-height: 1.35;
+    }
+
+    .sec-pills {
+      display: none;
+      flex-wrap: wrap;
+      gap: 5px;
+      margin-top: 9px;
+      padding-top: 8px;
+      border-top: 1px dashed var(--border);
+    }
+
+    .show-security .sec-pills {
+      display: flex;
+    }
+
+    .sec-pill {
+      font-size: 0.66rem;
+      font-weight: 600;
+      padding: 2px 6px;
+      border-radius: 5px;
+    }
+
+    .sec-pill.transit {
+      background: rgba(6, 182, 212, 0.14);
+      color: var(--cyan);
+      border: 1px solid rgba(6, 182, 212, 0.35);
+    }
+
+    .sec-pill.rest {
+      background: rgba(168, 85, 247, 0.14);
+      color: #c084fc;
+      border: 1px solid rgba(168, 85, 247, 0.35);
+    }
+
+    .inspector {
+      background: var(--panel);
+      border-left: 1px solid var(--border);
+      padding: 22px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      overflow-y: auto;
+    }
+
+    @media (max-width: 1080px) {
+      .inspector {
+        border-left: none;
+        border-top: 1px solid var(--border);
+      }
+    }
+
+    .inspector h2 {
+      font-size: 1.05rem;
+      color: var(--accent);
+    }
+
+    .inspector-card {
+      background: var(--panel-alt);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 13px;
+      font-size: 0.83rem;
+      line-height: 1.48;
+    }
+
+    .inspector-card h3 {
+      font-size: 0.74rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+
+    .inspector-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .inspector-list li::before {
+      content: "• ";
+      color: var(--accent);
+      font-weight: bold;
+    }
+
+    .conn-label {
+      font-size: 11px;
+      fill: #cbd5e1;
+      font-weight: 600;
+      paint-order: stroke;
+      stroke: #0b1120;
+      stroke-width: 4px;
+      stroke-linejoin: round;
+    }
+
+    /* Sección Financiera */
+    .finance-section {
+      display: none;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .finance-section.active {
+      display: flex;
+    }
+
+    .diagram-section {
+      display: none;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .diagram-section.active {
+      display: flex;
+    }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 16px;
+    }
+
+    .kpi-card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px 18px;
+    }
+
+    .kpi-label {
+      font-size: 0.78rem;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .kpi-value {
+      font-size: 1.65rem;
+      font-weight: 800;
+      margin-top: 6px;
+      color: var(--green);
+    }
+
+    .kpi-value.warn {
+      color: var(--amber);
+    }
+
+    .kpi-sub {
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin-top: 4px;
+    }
+
+    .table-wrap {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow-x: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.85rem;
+    }
+
+    th, td {
+      padding: 13px 16px;
+      text-align: left;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+    }
+
+    th {
+      background: var(--panel-alt);
+      color: var(--muted);
+      font-size: 0.76rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    tr:last-child td {
+      border-bottom: none;
+    }
+
+    .price-free {
+      color: var(--green);
+      font-weight: 700;
+    }
+
+    .price-opt {
+      color: var(--amber);
+      font-weight: 700;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="title-group">
+      <h1>Arquitectura Segura ($0) & Desglose Financiero — Lotes y Vehículos</h1>
+      <p>Stack recomendado: Next.js Full-Stack + Tailwind + PostgreSQL (Neon/Supabase) + Cloudinary + WhatsApp/Resend</p>
+    </div>
+    <div class="controls">
+      <button class="mode-btn active" id="tab-arch" onclick="setTab('arch')">
+        Arquitectura y Relaciones
+      </button>
+      <button class="mode-btn sec-active" id="btn-security" onclick="toggleSecurity()">
+        Seguridad: Visible (Tránsito + Reposo)
+      </button>
+      <button class="mode-btn" id="tab-finance" onclick="setTab('finance')">
+        Desglose Financiero ($0)
+      </button>
+    </div>
+  </header>
+
+  <main class="main-layout">
+    <section class="canvas-wrapper">
+      <!-- VISTA DIAGRAMA -->
+      <div class="diagram-section active" id="view-arch">
+        <div class="legend">
+          <div class="legend-item"><span class="dot" style="background: var(--accent);"></span> Flujo Público (HTTPS / TLS 1.3)</div>
+          <div class="legend-item"><span class="dot" style="background: var(--purple);"></span> Admin Auth & Datos en Reposo (AES-256)</div>
+          <div class="legend-item"><span class="dot" style="background: var(--green);"></span> Media CDN / Contacto</div>
+          <div class="legend-item"><span class="dot" style="background: var(--cyan);"></span> Cifrado en Tránsito</div>
+        </div>
+
+        <div class="diagram-stage show-security" id="stage">
+          <svg class="connections" id="svg-layer"></svg>
+          <div class="layers" id="layers-container"></div>
+        </div>
+      </div>
+
+      <!-- VISTA FINANCIERA -->
+      <div class="finance-section" id="view-finance">
+        <div class="kpi-grid">
+          <div class="kpi-card">
+            <div class="kpi-label">Costo Mensual Infraestructura</div>
+            <div class="kpi-value">$0.00 USD</div>
+            <div class="kpi-sub">100% cubierto por planes gratuitos permanentes.</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">Costo Dominio Propio (Opcional)</div>
+            <div class="kpi-value warn">~$12 USD / año</div>
+            <div class="kpi-sub">~$1/mes si desean dominio `.com` (Cloudflare Registrar al costo).</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">Valor Comercial Equivalente</div>
+            <div class="kpi-value" style="color: var(--accent);">~$45 - $75 / mes</div>
+            <div class="kpi-sub">Ahorro estimado frente a VPS + DB administrada + CDN pago.</div>
+          </div>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Servicio / Capa</th>
+                <th>Proveedor</th>
+                <th>Costo Actual</th>
+                <th>Límites del Plan Gratuito</th>
+                <th>Seguridad Incluida</th>
+                <th>Plan Pago (Si escala)</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>Frontend + Backend</strong><br><span style="color:var(--muted);font-size:0.78rem;">Next.js + Tailwind</span></td>
+                <td>Cloudflare Pages o Vercel Hobby</td>
+                <td class="price-free">$0 / mes</td>
+                <td>100 GB bandwidth/mes (Vercel) o ilimitado en estático/workers (CF Pages, permite uso comercial).</td>
+                <td>TLS 1.3, HSTS, DDoS básico, secretos cifrados en reposo.</td>
+                <td>Vercel Pro: $20/mes<br>CF Workers Paid: $5/mes</td>
+              </tr>
+              <tr>
+                <td><strong>Base de Datos</strong><br><span style="color:var(--muted);font-size:0.78rem;">PostgreSQL</span></td>
+                <td>Neon (o Supabase)</td>
+                <td class="price-free">$0 / mes</td>
+                <td>Neon: 0.5 GB storage, sin pausa de 7 días.<br>Supabase: 500 MB DB + 5 GB egress + Auth.</td>
+                <td>SSL/TLS en tránsito (`sslmode=require`), AES-256 en reposo, RLS.</td>
+                <td>Neon Launch: ~$19/mes<br>Supabase Pro: $25/mes</td>
+              </tr>
+              <tr>
+                <td><strong>Imágenes y CDN</strong><br><span style="color:var(--muted);font-size:0.78rem;">Fotos lotes/autos</span></td>
+                <td>Cloudinary</td>
+                <td class="price-free">$0 / mes</td>
+                <td>25 créditos/mes (~25 GB almacenamiento o ancho de banda/transformaciones WebP).</td>
+                <td>HTTPS CDN, subida firmada (SHA-256), AES-256 en reposo.</td>
+                <td>Cloudinary Plus: $89/mes (si superan 25 GB/mes).</td>
+              </tr>
+              <tr>
+                <td><strong>Contacto & Leads</strong><br><span style="color:var(--muted);font-size:0.78rem;">WhatsApp + Email</span></td>
+                <td>WhatsApp Link + Resend</td>
+                <td class="price-free">$0 / mes</td>
+                <td>WhatsApp: Ilimitado.<br>Resend: 3,000 correos/mes (100/día).</td>
+                <td>TLS en API, SPF/DKIM/DMARC para evitar spam.</td>
+                <td>Resend Pro: $20/mes (50,000 correos).</td>
+              </tr>
+              <tr>
+                <td><strong>Dominio Propio</strong><br><span style="color:var(--muted);font-size:0.78rem;">Opcional (.com)</span></td>
+                <td>Cloudflare Registrar (o subdominio gratis)</td>
+                <td class="price-opt">$0 (subdominio)<br>~$10-12/año (.com)</td>
+                <td>Subdominio `.pages.dev` o `.vercel.app` es $0 permanente.</td>
+                <td>DNSSEC + SSL/TLS automático gratuito.</td>
+                <td>Renovación anual al costo (~$10-$12/año).</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <aside class="inspector" id="inspector">
+      <h2>Seguridad y Detalle del Nodo</h2>
+      <div class="inspector-card">
+        <h3>Resumen de Seguridad</h3>
+        <ul class="inspector-list">
+          <li><strong>En tránsito:</strong> TLS 1.3 (HTTPS/HSTS) de extremo a extremo, conexiones SQL cifradas (`sslmode=require`) y cookies `HttpOnly` + `Secure`.</li>
+          <li><strong>En reposo:</strong> Cifrado AES-256 en discos de PostgreSQL y Cloudinary, contraseñas con `Argon2/bcrypt`, y secretos fuera de Git.</li>
+        </ul>
+      </div>
+      <div class="inspector-card">
+        <p style="color: var(--muted);">Haz clic en cualquier nodo del diagrama para ver sus controles específicos de seguridad en tránsito, en reposo y límites gratuitos.</p>
+      </div>
+    </aside>
+  </main>
+
+  <script>
+    const DATA = {
+      columns: [
+        {
+          title: "Clientes / Usuarios",
+          nodes: [
+            {
+              id: "visitors",
+              title: "Visitantes Web",
+              badge: { text: "Público", cls: "free" },
+              sub: "Consultan lotes y vehículos cacheados (ISR) y contactan al vendedor.",
+              transitPills: ["TLS 1.3 / HTTPS", "HSTS"],
+              restPills: ["Sin PII local"],
+              details: {
+                rol: "Compradores potenciales navegando el catálogo.",
+                transit: "Todo el tráfico viaja cifrado por HTTPS (TLS 1.3) con cabeceras HSTS y CSP para prevenir XSS.",
+                rest: "No se almacenan tokens ni datos sensibles en el navegador (localStorage vacío de credenciales).",
+                freeTier: "$0.00 / mes."
+              }
+            },
+            {
+              id: "admin",
+              title: "Administrador",
+              badge: { text: "Auth Protegida", cls: "free" },
+              sub: "Gestiona lotes y vehículos desde /admin con sesión segura.",
+              transitPills: ["TLS 1.3", "Cookie HttpOnly"],
+              restPills: ["Argon2 / bcrypt"],
+              details: {
+                rol: "Dueño o encargado de actualizar inventario y precios.",
+                transit: "Sesión mediante cookies HttpOnly, Secure y SameSite=Lax (inmune a robo por JavaScript/XSS) + protección CSRF.",
+                rest: "La contraseña nunca se guarda en texto plano; se almacena con hash Argon2id o bcrypt.",
+                freeTier: "$0.00 / mes."
+              }
+            }
+          ]
+        },
+        {
+          title: "App Full-Stack",
+          nodes: [
+            {
+              id: "nextjs",
+              title: "Next.js Full-Stack",
+              badge: { text: "CF Pages / Vercel", cls: "free" },
+              sub: "React + Tailwind + Server Actions / API Routes en un solo despliegue.",
+              transitPills: ["TLS 1.3 Edge", "Rate Limit"],
+              restPills: ["Env Vars Cifradas"],
+              details: {
+                rol: "Renderizado ISR/SSR, lógica de negocio, validación Zod y firma de subidas.",
+                transit: "Terminación TLS 1.3 en el Edge, validación estricta de inputs con Zod y cabeceras de seguridad (CSP, X-Frame-Options).",
+                rest: "Llaves (DATABASE_URL, CLOUDINARY_SECRET, AUTH_SECRET) cifradas en reposo en el gestor de secretos del hosting (nunca en Git).",
+                freeTier: "$0.00 / mes (100 GB bandwidth Vercel o ilimitado estático en Cloudflare Pages)."
+              }
+            }
+          ]
+        },
+        {
+          title: "Media & Contacto",
+          nodes: [
+            {
+              id: "cloudinary",
+              title: "Cloudinary CDN",
+              badge: { text: "25 Créditos/mes", cls: "free" },
+              sub: "Almacena, comprime (WebP/AVIF) y distribuye fotos.",
+              transitPills: ["HTTPS CDN", "Firma SHA-256"],
+              restPills: ["AES-256 Storage"],
+              details: {
+                rol: "Única plataforma multimedia (reemplaza a AWS S3).",
+                transit: "Subida directa desde el admin usando firma criptográfica temporal generada en Next.js + entrega por CDN HTTPS.",
+                rest: "Archivos almacenados con cifrado AES-256 en reposo en los servidores de Cloudinary.",
+                freeTier: "$0.00 / mes (hasta ~25 GB almacenamiento/ancho de banda)."
+              }
+            },
+            {
+              id: "contact",
+              title: "WhatsApp + Resend",
+              badge: { text: "3k mails/mes", cls: "free" },
+              sub: "Botón directo a WhatsApp + formulario de contacto opcional.",
+              transitPills: ["E2E WhatsApp", "TLS + DKIM"],
+              restPills: ["API Key Cifrada"],
+              details: {
+                rol: "Canal principal de conversión para cerrar ventas fuera de línea.",
+                transit: "Mensajes de WhatsApp con cifrado de extremo a extremo; correos vía Resend sobre TLS con autenticación SPF/DKIM/DMARC.",
+                rest: "Logs de leads en DB cifrada (solo accesibles por el admin autenticado).",
+                freeTier: "$0.00 / mes (WhatsApp ilimitado, Resend 3,000 correos/mes)."
+              }
+            }
+          ]
+        },
+        {
+          title: "Base de Datos",
+          nodes: [
+            {
+              id: "db",
+              title: "PostgreSQL (Neon / Supabase)",
+              badge: { text: "SSL + AES-256", cls: "free" },
+              sub: "Tablas de lotes, vehículos, usuarios admin y consultas.",
+              transitPills: ["SSL sslmode=require"],
+              restPills: ["AES-256 + Backups", "RLS"],
+              details: {
+                rol: "Persistencia relacional del inventario.",
+                transit: "Conexión obligatoria por SSL/TLS (sslmode=require) entre Next.js y PostgreSQL.",
+                rest: "Discos y backups cifrados en reposo con AES-256; políticas RLS (Row Level Security) y principio de mínimo privilegio.",
+                freeTier: "$0.00 / mes (0.5 GB en Neon sin pausa, o 500 MB en Supabase)."
+              }
+            }
+          ]
+        }
+      ],
+      edges: [
+        { from: "visitors", to: "nextjs", label: "HTTPS / TLS 1.3", color: "#38bdf8" },
+        { from: "admin", to: "nextjs", label: "TLS + HttpOnly", color: "#a855f7" },
+        { from: "nextjs", to: "db", label: "SSL (sslmode=require)", color: "#06b6d4" },
+        { from: "nextjs", to: "cloudinary", label: "Upload Firmado", color: "#22c55e" },
+        { from: "visitors", to: "cloudinary", label: "CDN HTTPS", color: "#22c55e" },
+        { from: "nextjs", to: "contact", label: "TLS + API Key", color: "#22c55e" }
+      ]
+    };
+
+    let selectedNodeId = null;
+    let showSecurity = true;
+
+    function setTab(tab) {
+      document.getElementById("tab-arch").classList.toggle("active", tab === "arch");
+      document.getElementById("tab-finance").classList.toggle("active", tab === "finance");
+      document.getElementById("view-arch").classList.toggle("active", tab === "arch");
+      document.getElementById("view-finance").classList.toggle("active", tab === "finance");
+      if (tab === "arch") {
+        requestAnimationFrame(drawEdges);
+      }
+    }
+
+    function toggleSecurity() {
+      showSecurity = !showSecurity;
+      const btn = document.getElementById("btn-security");
+      const stage = document.getElementById("stage");
+      stage.classList.toggle("show-security", showSecurity);
+      btn.classList.toggle("sec-active", showSecurity);
+      btn.textContent = showSecurity
+        ? "Seguridad: Visible (Tránsito + Reposo)"
+        : "Seguridad: Oculta";
+      requestAnimationFrame(drawEdges);
+    }
+
+    function render() {
+      const container = document.getElementById("layers-container");
+      container.innerHTML = "";
+
+      DATA.columns.forEach(col => {
+        const colEl = document.createElement("div");
+        colEl.className = "layer-col";
+
+        const titleEl = document.createElement("div");
+        titleEl.className = "layer-title";
+        titleEl.textContent = col.title;
+        colEl.appendChild(titleEl);
+
+        col.nodes.forEach(node => {
+          const nodeEl = document.createElement("div");
+          nodeEl.className = "node";
+          nodeEl.id = `node-${node.id}`;
+          if (selectedNodeId) {
+            const connected = isConnected(selectedNodeId, node.id, DATA.edges);
+            if (selectedNodeId === node.id) {
+              nodeEl.classList.add("selected");
+            } else if (!connected) {
+              nodeEl.classList.add("dimmed");
+            }
+          }
+
+          const transitHtml = node.transitPills
+            .map(p => `<span class="sec-pill transit">Tránsito: ${p}</span>`)
+            .join("");
+          const restHtml = node.restPills
+            .map(p => `<span class="sec-pill rest">Reposo: ${p}</span>`)
+            .join("");
+
+          nodeEl.innerHTML = `
+            <div class="node-header">
+              <span class="node-title">${node.title}</span>
+              <span class="badge ${node.badge.cls}">${node.badge.text}</span>
+            </div>
+            <div class="node-sub">${node.sub}</div>
+            <div class="sec-pills">${transitHtml}${restHtml}</div>
+          `;
+
+          nodeEl.addEventListener("click", () => {
+            selectedNodeId = selectedNodeId === node.id ? null : node.id;
+            updateInspector(selectedNodeId ? node : null);
+            render();
+          });
+
+          colEl.appendChild(nodeEl);
+        });
+
+        container.appendChild(colEl);
+      });
+
+      requestAnimationFrame(drawEdges);
+    }
+
+    function isConnected(a, b, edges) {
+      return edges.some(e => (e.from === a && e.to === b) || (e.from === b && e.to === a));
+    }
+
+    function updateInspector(node) {
+      const panel = document.getElementById("inspector");
+      if (!node) {
+        panel.innerHTML = `
+          <h2>Seguridad y Detalle del Nodo</h2>
+          <div class="inspector-card">
+            <h3>Resumen de Seguridad</h3>
+            <ul class="inspector-list">
+              <li><strong>En tránsito:</strong> TLS 1.3 (HTTPS/HSTS) de extremo a extremo, conexiones SQL cifradas (<code>sslmode=require</code>) y cookies <code>HttpOnly</code> + <code>Secure</code>.</li>
+              <li><strong>En reposo:</strong> Cifrado AES-256 en discos de PostgreSQL y Cloudinary, contraseñas con <code>Argon2/bcrypt</code>, y secretos fuera de Git.</li>
+            </ul>
+          </div>
+          <div class="inspector-card">
+            <p style="color: var(--muted);">Haz clic en cualquier nodo del diagrama para ver sus controles específicos de seguridad en tránsito, en reposo y límites gratuitos.</p>
+          </div>
+        `;
+        return;
+      }
+
+      panel.innerHTML = `
+        <h2>${node.title}</h2>
+        <div class="inspector-card">
+          <h3>Rol</h3>
+          <p>${node.details.rol}</p>
+        </div>
+        <div class="inspector-card" style="border-color: rgba(6, 182, 212, 0.4);">
+          <h3 style="color: var(--cyan);">Seguridad en Tránsito</h3>
+          <p>${node.details.transit}</p>
+        </div>
+        <div class="inspector-card" style="border-color: rgba(168, 85, 247, 0.4);">
+          <h3 style="color: #c084fc;">Seguridad en Reposo</h3>
+          <p>${node.details.rest}</p>
+        </div>
+        <div class="inspector-card">
+          <h3>Costo Plan Gratuito</h3>
+          <p style="color: var(--green); font-weight: 700;">${node.details.freeTier}</p>
+        </div>
+      `;
+    }
+
+    function drawEdges() {
+      const svg = document.getElementById("svg-layer");
+      const stage = document.getElementById("stage");
+      const stageRect = stage.getBoundingClientRect();
+      if (stageRect.width === 0) return;
+
+      svg.innerHTML = `
+        <defs>
+          <marker id="arrow-blue" markerWidth="8" markerHeight="8" refX="7" refY="3.5" orient="auto">
+            <polygon points="0 0, 8 3.5, 0 7" fill="#38bdf8" />
+          </marker>
+          <marker id="arrow-purple" markerWidth="8" markerHeight="8" refX="7" refY="3.5" orient="auto">
+            <polygon points="0 0, 8 3.5, 0 7" fill="#a855f7" />
+          </marker>
+          <marker id="arrow-green" markerWidth="8" markerHeight="8" refX="7" refY="3.5" orient="auto">
+            <polygon points="0 0, 8 3.5, 0 7" fill="#22c55e" />
+          </marker>
+          <marker id="arrow-cyan" markerWidth="8" markerHeight="8" refX="7" refY="3.5" orient="auto">
+            <polygon points="0 0, 8 3.5, 0 7" fill="#06b6d4" />
+          </marker>
+        </defs>
+      `;
+
+      const markerMap = {
+        "#38bdf8": "url(#arrow-blue)",
+        "#a855f7": "url(#arrow-purple)",
+        "#22c55e": "url(#arrow-green)",
+        "#06b6d4": "url(#arrow-cyan)"
+      };
+
+      DATA.edges.forEach(edge => {
+        const fromEl = document.getElementById(`node-${edge.from}`);
+        const toEl = document.getElementById(`node-${edge.to}`);
+        if (!fromEl || !toEl) return;
+
+        const r1 = fromEl.getBoundingClientRect();
+        const r2 = toEl.getBoundingClientRect();
+
+        const x1 = r1.right - stageRect.left;
+        const y1 = r1.top + r1.height / 2 - stageRect.top;
+        const x2 = r2.left - stageRect.left;
+        const y2 = r2.top + r2.height / 2 - stageRect.top;
+
+        const dx = Math.abs(x2 - x1) * 0.5;
+        const pathD = `M ${x1} ${y1} C ${x1 + dx} ${y1}, ${x2 - dx} ${y2}, ${x2} ${y2}`;
+
+        const active = !selectedNodeId || edge.from === selectedNodeId || edge.to === selectedNodeId;
+        const opacity = active ? "0.9" : "0.15";
+
+        const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+        path.setAttribute("d", pathD);
+        path.setAttribute("fill", "none");
+        path.setAttribute("stroke", edge.color);
+        path.setAttribute("stroke-width", active ? "2.2" : "1.5");
+        path.setAttribute("stroke-opacity", opacity);
+        path.setAttribute("marker-end", markerMap[edge.color] || "url(#arrow-blue)");
+        svg.appendChild(path);
+
+        const labelX = (x1 + x2) / 2;
+        const labelY = (y1 + y2) / 2 - 6;
+        const text = document.createElementNS("http://www.w3.org/2000/svg", "text");
+        text.setAttribute("x", labelX);
+        text.setAttribute("y", labelY);
+        text.setAttribute("text-anchor", "middle");
+        text.setAttribute("class", "conn-label");
+        text.setAttribute("opacity", opacity);
+        text.textContent = edge.label;
+        svg.appendChild(text);
+      });
+    }
+
+    window.addEventListener("resize", drawEdges);
+    render();
+  </script>
+</body>
+</html>
